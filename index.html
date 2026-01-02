@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Coin Earn Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src='//libtl.com/sdk.js' data-zone='10407046' data-sdk='show_10407046'></script>
+
+    <style>
+        :root { --primary: #8e2de2; --accent: #4a00e0; --bg: #ffffff; --card: #f8f9fa; --text: #1a1a1b; --gold: #ffae00; }
+        * { font-family: 'Hind Siliguri', sans-serif; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: #eee; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+        .app-container { width: 100%; max-width: 480px; height: 100vh; background: var(--bg); position: relative; display: flex; flex-direction: column; }
+        .header { padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f0f0; }
+        .profile { display: flex; align-items: center; gap: 10px; }
+        .u-avatar { width: 45px; height: 45px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 3px 10px rgba(142, 45, 226, 0.2); }
+        .balance-section { padding: 30px 20px; text-align: center; }
+        .coin-logo-box { width: 90px; height: 90px; border-radius: 50%; background: #000; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 20px rgba(0,0,0,0.1); border: 3px solid #fff; overflow: hidden; }
+        .coin-logo-box img { width: 100%; height: 100%; object-fit: cover; }
+        .bal-amt { font-size: 45px; font-weight: 800; margin: 5px 0; color: var(--text); }
+        .coin-name { font-size: 14px; font-weight: 600; color: var(--primary); text-transform: uppercase; }
+        .main-content { flex: 1; overflow-y: auto; padding: 0 20px 100px; }
+        .section-title { font-size: 16px; font-weight: 700; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+        .task-card { background: var(--card); padding: 15px; border-radius: 18px; display: flex; align-items: center; gap: 15px; margin-bottom: 12px; border: 1px solid #f0f0f0; transition: 0.3s; cursor: pointer; }
+        .task-card.claim-mode { border: 2px solid var(--gold); background: #fffdf0; box-shadow: 0 0 15px rgba(255, 174, 0, 0.3); }
+        .t-img-box { width: 45px; height: 45px; border-radius: 12px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .t-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .t-info { flex: 1; }
+        .t-info h4 { margin: 0; font-size: 14px; color: #333; }
+        .t-info p { margin: 2px 0 0; font-size: 12px; color: var(--primary); font-weight: 600; }
+        .refer-card { background: linear-gradient(135deg, #8e2de2, #4a00e0); color: white; border-radius: 18px; padding: 20px; margin-bottom: 20px; }
+        .btn-copy { background: white; color: var(--primary); border: none; padding: 8px 15px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+        .nav-bar { position: absolute; bottom: 0; width: 100%; height: 70px; background: #fff; display: flex; border-top: 1px solid #eee; z-index: 100; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #bbb; cursor: pointer; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item span { font-size: 11px; font-weight: 600; margin-top: 4px; }
+        .tab-panel { display: none; height: 100%; overflow-y: auto; }
+        .active-tab { display: block; }
+        #loading-screen { position: absolute; top:0; left:0; width:100%; height:100%; background:white; z-index:10000; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        #ban-screen { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 9999; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+        .input-field { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; margin-bottom: 15px; outline: none; }
+        .btn-action { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--primary); color: white; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen">
+    <div class="u-avatar" style="width:60px; height:60px; font-size:30px;"><i class="fa-solid fa-spinner fa-spin"></i></div>
+    <p>তথ্য লোড হচ্ছে...</p>
+</div>
+
+<div class="app-container">
+    <div id="ban-screen">
+        <i class="fa-solid fa-circle-xmark" style="font-size: 60px; color: red;"></i>
+        <h2>আপনার অ্যাকাউন্ট ব্যান করা হয়েছে!</h2>
+    </div>
+
+    <div id="home-tab" class="tab-panel active-tab">
+        <div class="header">
+            <div class="profile">
+                <div class="u-avatar"><i class="fa-solid fa-user"></i></div>
+                <div>
+                    <h3 id="uName" style="margin:0; font-size:16px;">LOAD...</h3>
+                    <p id="uUser" style="margin:0; font-size:11px; color:var(--primary); font-weight:600;">@username</p>
+                </div>
+            </div>
+            <i class="fa-solid fa-bell" style="color: var(--primary); font-size: 20px;"></i>
+        </div>
+
+        <div class="balance-section">
+            <div class="coin-logo-box"><img id="coinLogo" src="" alt="Coin"></div>
+            <p style="margin:0; font-size:12px; color:#888;">মোট উপার্জিত ব্যালেন্স</p>
+            <h1 class="bal-amt" id="balText">0</h1>
+            <div class="coin-name" id="coinNameDisplay">পয়েন্ট</div>
+        </div>
+
+        <div class="main-content">
+            <div class="section-title"><i class="fa-solid fa-share-nodes"></i> রেফার ও ইনকাম</div>
+            <div class="refer-card">
+                <h4 style="margin:0; font-size:16px;">বন্ধুদের ইনভাইট করুন!</h4>
+                <!-- রেফার বোনাস এমাউন্ট এবং সব টেক্সট এখানে সাদা কালার করা হয়েছে -->
+                <p style="margin:5px 0; font-size:12px; opacity:0.9; color: #ffffff;">প্রতি রেফারে: <span id="refBonusAmt" style="font-weight: 700; color: #ffffff;">0</span> <span class="dynamic-coin-name" style="color: #ffffff;">Point</span> (৩টি অ্যাড দেখার পর)</p>
+                
+                <div style="font-size:11px; background:rgba(255,255,255,0.2); padding:8px; border-radius:8px; word-break:break-all; margin-top:5px;" id="refLink">লিঙ্ক তৈরি হচ্ছে...</div>
+                <button class="btn-copy" onclick="copyRef()">লিঙ্ক কপি করুন</button>
+                <p style="margin-top:10px; font-size:11px; font-weight:700;">সফল রেফার: <span id="totalRef">0</span></p>
+            </div>
+
+            <div class="section-title"><i class="fa-solid fa-play"></i> ভিডিও দেখে ইনকাম</div>
+            <div id="adCard" class="task-card" onclick="handleAdLogic()" style="border: 2px dashed var(--primary);">
+                <div id="adIcon" class="t-img-box" style="background: var(--primary); color:#fff; font-size: 20px;"><i id="iconInner" class="fa-solid fa-film"></i></div>
+                <div class="t-info"><h4 id="adTitle">Watch Now</h4><p id="adRewardText">+0 Points (Today: 0/0)</p></div>
+                <i id="adArrow" class="fa-solid fa-chevron-right"></i>
+            </div>
+
+            <div class="section-title"><i class="fa-solid fa-list-check"></i> এভেলেবল টাস্ক</div>
+            <div id="taskList"></div>
+        </div>
+    </div>
+
+    <div id="history-tab" class="tab-panel">
+        <div class="header"><h3>উইথড্র হিস্ট্রি</h3></div>
+        <div class="main-content" id="hList"></div>
+    </div>
+
+    <div id="settings-tab" class="tab-panel">
+        <div class="header"><h3>প্রোফাইল সেটিংস</h3></div>
+        <div class="main-content">
+            <div class="section-title">তথ্য পরিবর্তন</div>
+            <input type="text" id="editName" class="input-field" placeholder="আপনার নাম">
+            <input type="text" id="editAddr" class="input-field" placeholder="আপনার অ্যাড্রেস">
+            <button class="btn-action" onclick="saveProfile()">সেভ করুন</button>
+            <div class="section-title">উইথড্র রিকোয়েস্ট</div>
+            <div style="background:#fff; padding:20px; border-radius:20px; border:1px solid #eee;">
+                <p id="limitText" style="font-size: 11px; color: #8e2de2; margin-top: 0; font-weight: 700; text-align: center;"></p>
+                <input type="number" id="wAmount" class="input-field" placeholder="পরিমাণ লিখুন">
+                <button class="btn-action" onclick="handleWithdraw()">রিকোয়েস্ট পাঠান</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchTab('home-tab', this)"><i class="fa-solid fa-house"></i><span>হোম</span></div>
+        <div class="nav-item" onclick="switchTab('history-tab', this)"><i class="fa-solid fa-history"></i><span>হিস্ট্রি</span></div>
+        <div class="nav-item" onclick="switchTab('settings-tab', this)"><i class="fa-solid fa-gear"></i><span>সেটিংস</span></div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAIzRQegnHmxqV1H8jZeJ00d4Xu2IbKLaU",
+        authDomain: "dogsviewpro.firebaseapp.com",
+        projectId: "dogsviewpro",
+        storageBucket: "dogsviewpro.firebasestorage.app",
+        messagingSenderId: "11794152198",
+        appId: "1:11794152198:web:06bd8f4754aed6b82d3c87"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+
+    let AppConfig = { coinName: "DOGS", coinLogo: "", adReward: 15, dailyAdLimit: 100, adSDK: "10407046", minWithdraw: 1000, maxWithdraw: 50000, referReward: 100, botUsername: "DogsViewPro_Bot" };
+    let user = { balance: 0, name: "User", username: "@Guest", address: "", history: [], doneTasks: [], isBanned: false, adCount: 0, lastAdDate: new Date().toLocaleDateString(), referCount: 0, referredBy: "", referralAdsWatched: 0, referralClaimed: false };
+    let userId = "guest";
+    let adStatus = "ready"; 
+    let pendingTaskId = localStorage.getItem('pending_task_id') || null; 
+
+    function getReferLink() {
+        return `https://t.me/${AppConfig.botUsername}/app?startapp=${userId}`;
+    }
+
+    function copyRef() {
+        const el = document.createElement('textarea'); el.value = getReferLink(); document.body.appendChild(el);
+        el.select(); document.execCommand('copy'); document.body.removeChild(el); tg.showAlert("লিঙ্ক কপি হয়েছে!");
+    }
+
+    async function checkReferral(existingUser) {
+        const startParam = tg.initDataUnsafe.start_param;
+        if (startParam && startParam !== userId) {
+            if (!existingUser || !existingUser.referredBy) {
+                console.log("Referrer detected:", startParam);
+                return startParam;
+            }
+        }
+        return existingUser ? existingUser.referredBy : "";
+    }
+
+    function renderTasksUI(snapshot) {
+        const listDiv = document.getElementById('taskList'); listDiv.innerHTML = "";
+        if (!snapshot || snapshot.empty) { listDiv.innerHTML = "<p style='text-align:center; font-size:12px; color:#aaa; margin-top:20px;'>কোনো টাস্ক নেই!</p>"; return; }
+        snapshot.forEach((doc) => {
+            const data = doc.data(); const taskId = doc.id;
+            if (user.doneTasks && user.doneTasks.includes(taskId)) return;
+            const isPending = (localStorage.getItem('pending_task_id') === taskId);
+            listDiv.innerHTML += `
+                <div class="task-card ${isPending ? 'claim-mode' : ''}" onclick="handleTaskClick('${taskId}', '${data.url}', ${data.reward})">
+                    <div class="t-img-box" style="${isPending ? 'background:var(--gold); color:#fff;' : ''}">${isPending ? '<i class="fa-solid fa-gift"></i>' : `<img src="${data.image}">`}</div>
+                    <div class="t-info"><h4 style="color:${isPending ? 'var(--gold)' : '#333'}">${isPending ? 'Claim Points' : data.title}</h4><p>+${data.reward} ${AppConfig.coinName}</p></div>
+                    <i class="fa-solid ${isPending ? 'fa-gift' : 'fa-chevron-right'}" style="color:${isPending ? 'var(--gold)' : '#ccc'}"></i>
+                </div>`;
+        });
+    }
+
+    async function handleTaskClick(id, url, reward) {
+        if (localStorage.getItem('pending_task_id') === id) {
+            localStorage.removeItem('pending_task_id');
+            await db.collection('users').doc(userId).update({ balance: firebase.firestore.FieldValue.increment(parseInt(reward)), doneTasks: firebase.firestore.FieldValue.arrayUnion(id) });
+            tg.showAlert("পয়েন্ট যোগ হয়েছে!");
+            fetchAllTasks();
+        } else {
+            localStorage.setItem('pending_task_id', id); tg.openLink(url); fetchAllTasks();
+        }
+    }
+
+    function fetchAllTasks() { db.collection('tasks').get().then(snap => renderTasksUI(snap)); }
+
+    async function handleAdLogic() {
+        if (adStatus === "ready") {
+            if (user.adCount >= AppConfig.dailyAdLimit) { tg.showAlert("সীমা শেষ!"); return; }
+            adStatus = "pending_claim"; 
+            updateAdUI();
+            const zoneId = AppConfig.adSDK.trim();
+            const triggerFunc = 'show_' + zoneId;
+            try { if (typeof window[triggerFunc] === 'function') { window[triggerFunc](); } else { tg.openLink(`https://voufleegeis.com/4/${zoneId}`); } } catch (e) {}
+        } else {
+            const reward = parseInt(AppConfig.adReward);
+            adStatus = "ready"; 
+            updateAdUI(); 
+            
+            try {
+                const userRef = db.collection('users').doc(userId);
+                
+                await userRef.update({
+                    balance: firebase.firestore.FieldValue.increment(reward),
+                    adCount: firebase.firestore.FieldValue.increment(1),
+                    referralAdsWatched: firebase.firestore.FieldValue.increment(1),
+                    lastAdDate: new Date().toLocaleDateString()
+                });
+
+                const updatedDoc = await userRef.get();
+                const uData = updatedDoc.data();
+
+                if (!uData.referralClaimed && uData.referredBy && uData.referralAdsWatched >= 3) {
+                    const refererRef = db.collection('users').doc(uData.referredBy);
+                    const refererDoc = await refererRef.get();
+                    
+                    if (refererDoc.exists) {
+                        await refererRef.update({
+                            balance: firebase.firestore.FieldValue.increment(parseInt(AppConfig.referReward)),
+                            referCount: firebase.firestore.FieldValue.increment(1)
+                        });
+                        await userRef.update({ referralClaimed: true });
+                        console.log("Referral Bonus Added to:", uData.referredBy);
+                    }
+                }
+                tg.showAlert(`${reward} পয়েন্ট যোগ হয়েছে!`);
+            } catch (e) {
+                tg.showAlert("পয়েন্ট যোগ হতে সমস্যা হয়েছে!");
+            }
+        }
+    }
+
+    function updateAdUI() {
+        const title = document.getElementById('adTitle'); const card = document.getElementById('adCard');
+        const iconBox = document.getElementById('adIcon'); const iconInner = document.getElementById('iconInner');
+        const arrow = document.getElementById('adArrow');
+        if (adStatus === "pending_claim") {
+            card.classList.add('claim-mode'); title.innerText = "Claim Now!"; title.style.color = "var(--gold)";
+            iconBox.style.background = "var(--gold)"; iconInner.className = "fa-solid fa-gift";
+            arrow.className = "fa-solid fa-gift"; arrow.style.color = "var(--gold)";
+        } else {
+            card.classList.remove('claim-mode'); title.innerText = "Watch Now"; title.style.color = "#333";
+            iconBox.style.background = "var(--primary)"; iconInner.className = "fa-solid fa-film";
+            arrow.className = "fa-solid fa-chevron-right"; arrow.style.color = "#ccc";
+            document.getElementById('adRewardText').innerText = `+${AppConfig.adReward} ${AppConfig.coinName} (${user.adCount}/${AppConfig.dailyAdLimit})`;
+        }
+    }
+
+    async function loadUser() {
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            userId = tg.initDataUnsafe.user.id.toString();
+            user.name = tg.initDataUnsafe.user.first_name;
+            user.username = "@" + (tg.initDataUnsafe.user.username || "User");
+        }
+        const userRef = db.collection('users').doc(userId);
+        const doc = await userRef.get();
+        
+        let finalReferredBy = "";
+        if (doc.exists) {
+            user = {...user, ...doc.data()};
+            finalReferredBy = await checkReferral(user);
+            await userRef.update({ referredBy: finalReferredBy });
+        } else {
+            finalReferredBy = await checkReferral(null);
+            user.referredBy = finalReferredBy;
+            await userRef.set(user);
+        }
+
+        userRef.onSnapshot(snap => {
+            if (snap.exists) {
+                user = {...user, ...snap.data()};
+                updateAppUI();
+                fetchAllTasks();
+            }
+        });
+        document.getElementById('loading-screen').style.display = 'none';
+    }
+
+    function updateAppUI() {
+        if (user.isBanned) { document.getElementById('ban-screen').style.display = 'flex'; return; }
+        document.getElementById('balText').innerText = user.balance;
+        document.getElementById('uName').innerText = user.name;
+        document.getElementById('uUser').innerText = user.username;
+        document.getElementById('totalRef').innerText = user.referCount || 0;
+        document.getElementById('refLink').innerText = getReferLink();
+        document.getElementById('coinLogo').src = AppConfig.coinLogo;
+        document.getElementById('coinNameDisplay').innerText = AppConfig.coinName;
+        
+        // রেফার বোনাস এমাউন্ট আপডেট
+        document.getElementById('refBonusAmt').innerText = AppConfig.referReward;
+        
+        document.querySelectorAll('.dynamic-coin-name').forEach(el => el.innerText = AppConfig.coinName);
+        document.getElementById('limitText').innerText = `মিনিমাম: ${AppConfig.minWithdraw} | সর্বোচ্চ: ${AppConfig.maxWithdraw}`;
+        if(adStatus === "ready") document.getElementById('adRewardText').innerText = `+${AppConfig.adReward} ${AppConfig.coinName} (${user.adCount}/${AppConfig.dailyAdLimit})`;
+    }
+
+    function switchTab(id, el) {
+        document.querySelectorAll('.tab-panel').forEach(t => t.classList.remove('active-tab'));
+        document.getElementById(id).classList.add('active-tab');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    async function handleWithdraw() {
+        let amt = parseInt(document.getElementById('wAmount').value);
+        if(!amt || amt < AppConfig.minWithdraw || amt > user.balance) return tg.showAlert("সঠিক পরিমাণ লিখুন!");
+        await db.collection('users').doc(userId).update({
+            balance: firebase.firestore.FieldValue.increment(-amt),
+            history: firebase.firestore.FieldValue.arrayUnion({ type: "Withdraw", amt: amt, status: "Pending", date: new Date().toDateString() })
+        });
+        tg.showAlert("রিকোয়েস্ট পাঠানো হয়েছে!"); document.getElementById('wAmount').value = "";
+    }
+
+    window.onload = () => { 
+        db.collection('appConfig').doc('settings').onSnapshot(doc => { if(doc.exists) AppConfig = {...AppConfig, ...doc.data()}; updateAppUI(); });
+        loadUser(); 
+    };
+</script>
+</body>
+</html>
